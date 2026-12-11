@@ -11,6 +11,7 @@ export type CrmUserAuthenticationResult =
   | { authorized: false; status: number; error: string }
 
 export function isLocalRequest(req: any) {
+  if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') return false
   const address = req.socket?.remoteAddress
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
 }

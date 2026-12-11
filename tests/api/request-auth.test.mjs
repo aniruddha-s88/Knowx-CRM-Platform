@@ -6,6 +6,7 @@ const originalEnv = {
   SUPABASE_URL: process.env.SUPABASE_URL,
   VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
   VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY,
+  VERCEL: process.env.VERCEL,
 }
 
 function restoreEnv() {
@@ -18,6 +19,20 @@ function restoreEnv() {
 test('allows local CRM requests without a Supabase session', async () => {
   const result = await authorizeCrmRequest({ socket: { remoteAddress: '127.0.0.1' } })
   assert.deepEqual(result, { authorized: true })
+})
+
+test('requires a Supabase session for loopback requests on Vercel', async () => {
+  process.env.VERCEL = '1'
+  try {
+    const result = await authorizeCrmRequest({ socket: { remoteAddress: '127.0.0.1' }, headers: {} })
+    assert.deepEqual(result, {
+      authorized: false,
+      status: 401,
+      error: 'A signed-in CRM session is required.',
+    })
+  } finally {
+    restoreEnv()
+  }
 })
 
 test('requires a bearer session for remote CRM requests', async () => {
