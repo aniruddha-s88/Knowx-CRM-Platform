@@ -1,7 +1,7 @@
 declare const process: { env: Record<string, string | undefined> }
 declare const Buffer: { from(value: string, encoding?: string): { toString(encoding: string): string } }
-import { authorizeCrmRequest } from '../lib/request-auth.ts'
-import { isWhatsAppEnabled } from '../lib/whatsapp-feature.ts'
+import { authorizeCrmRequest } from '../lib/request-auth.js'
+import { isWhatsAppEnabled } from '../lib/whatsapp-feature.js'
 
 type Channel = 'wa' | 'em'
 type Contact = { id: string; name: string; phone?: string | null; email?: string | null }

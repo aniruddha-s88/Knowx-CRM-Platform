@@ -1,6 +1,6 @@
-import { insertNewMessages } from './message-store.ts'
-import { processStudentInboundMessages } from './student-auto-reply.ts'
-import { authorizeCrmRequest } from '../lib/request-auth.ts'
+import { insertNewMessages } from './message-store.js'
+import { processStudentInboundMessages } from './student-auto-reply.js'
+import { authorizeCrmRequest } from '../lib/request-auth.js'
 
 declare const process: { env: Record<string, string | undefined> }
 declare const Buffer: {

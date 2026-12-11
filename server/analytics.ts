@@ -1,5 +1,5 @@
 declare const process: { env: Record<string, string | undefined> }
-import { authorizeCrmRequest } from '../lib/request-auth.ts'
+import { authorizeCrmRequest } from '../lib/request-auth.js'
 type Lead = { year_of_study?: string; interested_domain?: string; engineering_branch?: string; duration?: string; submitted_at?: string; is_enrolled?: boolean }
 const json = (res: any, body: unknown, status = 200) => { res.status(status).setHeader('Content-Type', 'application/json'); return res.json(body) }
 const countBy = (leads: Lead[], key: keyof Lead) => leads.reduce<Record<string, number>>((out, lead) => { const value = String(lead[key] || 'Unknown'); out[value] = (out[value] || 0) + 1; return out }, {})

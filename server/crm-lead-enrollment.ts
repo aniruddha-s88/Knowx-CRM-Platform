@@ -1,5 +1,5 @@
 declare const process: { env: Record<string, string | undefined> }
-import { authorizeCrmRequest } from '../lib/request-auth.ts'
+import { authorizeCrmRequest } from '../lib/request-auth.js'
 
 const json = (res: any, body: unknown, status = 200) =>
   res.status(status).setHeader('Content-Type', 'application/json').json(body)

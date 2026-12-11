@@ -1,5 +1,5 @@
 declare const process: { env: Record<string, string | undefined> }
-import { authorizeCrmRequest } from '../lib/request-auth.ts'
+import { authorizeCrmRequest } from '../lib/request-auth.js'
 
 type ConversationMessage = { direction: 'in' | 'out'; text: string }
 

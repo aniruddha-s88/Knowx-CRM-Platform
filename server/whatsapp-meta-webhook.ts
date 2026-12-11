@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { insertNewMessages } from './message-store.ts'
-import { processStudentInboundMessages } from './student-auto-reply.ts'
-import { isWhatsAppEnabled } from '../lib/whatsapp-feature.ts'
+import { insertNewMessages } from './message-store.js'
+import { processStudentInboundMessages } from './student-auto-reply.js'
+import { isWhatsAppEnabled } from '../lib/whatsapp-feature.js'
 
 declare const process: { env: Record<string, string | undefined> }
 
