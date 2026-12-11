@@ -1,0 +1,33 @@
+{
+  "name": "relay-crm",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "mcp": "node --env-file=.env mcp/server.mjs",
+    "test": "node --experimental-strip-types --test tests/api/follow-up-draft.test.mjs tests/api/send-message.test.mjs tests/api/gmail-sync.test.mjs tests/api/crm-leads.test.mjs tests/api/crm-lead-enrollment.test.mjs tests/api/analytics.test.mjs tests/api/whatsapp-meta-webhook.test.mjs tests/api/crm-inbox-read.test.mjs tests/api/knowledge-base.test.mjs tests/api/student-auto-reply.test.mjs tests/api/student-email-automation.test.mjs tests/api/student-email-followups.test.mjs tests/api/request-auth.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "2.45.4",
+    "@vitejs/plugin-react": "4.3.3",
+    "exceljs": "^4.4.0",
+    "pdfjs-dist": "^4.10.38",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "autoprefixer": "10.4.20",
+    "tailwindcss": "3.4.14",
+    "typescript": "5.6.3",
+    "vite": "5.4.10"
+  }
+}

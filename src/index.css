@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: light; }
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background: #f5f7fb;
+    color: #172033;
+    font-family: Instrument Sans, system-ui, sans-serif;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #8b80ff;
+    outline-offset: 2px;
+  }
+}
+
+main header > select {
+  display: none;
+}
+
+.glass {
+  @apply border border-line bg-white shadow-card;
+}
+
+.field {
+  @apply w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-slate-800;
+}
+
+select, option {
+  color: #172033;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { border-radius: 8px; background: #cbd2df; }
+::-webkit-scrollbar-track { background: transparent; }
