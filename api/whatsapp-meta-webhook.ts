@@ -1,4 +1,4 @@
-import apiHandler, { config as handlerConfig } from '../server/whatsapp-meta-webhook.ts'
+import apiHandler, { config as handlerConfig } from '../server/whatsapp-meta-webhook.js'
 
 export const config = handlerConfig
 
