@@ -5,6 +5,7 @@ import crmLeadsHandler from './server/crm-leads'
 import crmLeadEnrollmentHandler from './server/crm-lead-enrollment'
 import gmailSyncHandler from './server/gmail-sync'
 import crmInboxReadHandler from './server/crm-inbox-read'
+import crmLoginActivityHandler from './server/crm-login-activity'
 import followUpDraftHandler from './server/follow-up-draft'
 import knowledgeBaseHandler from './server/knowledge-base'
 import sendMessageHandler from './server/send-message'
@@ -31,6 +32,8 @@ function apiMiddleware(includeLocalCrmLeads = false) {
               ? whatsappMetaWebhookHandler
             : includeLocalCrmLeads && requestPath === '/api/crm/inbox/mark-read'
               ? crmInboxReadHandler
+            : includeLocalCrmLeads && requestPath === '/api/crm/login-activity'
+              ? crmLoginActivityHandler
           : includeLocalCrmLeads && requestPath === '/api/crm/student-email-automation'
             ? studentEmailAutomationHandler
           : includeLocalCrmLeads && requestPath === '/api/crm/student-email-followups'

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import AnalyticsAgent from './AnalyticsAgent';
 import KnowledgeBase from './KnowledgeBase';
+import LoginActivity, { type LoginActivityEvent } from './LoginActivity';
 import { apiFetch, LIVE, sb } from './supabase';
 
-type Channel = 'wa' | 'em' | 'web'; type View = 'dashboard' | 'inbox' | 'contacts' | 'confirmedStudents' | 'analytics' | 'knowledge' | 'followUpAgent' | 'emailFollowups';
+type Channel = 'wa' | 'em' | 'web'; type View = 'dashboard' | 'inbox' | 'contacts' | 'confirmedStudents' | 'analytics' | 'knowledge' | 'followUpAgent' | 'emailFollowups' | 'loginActivity';
 type Stage = 0 | 1 | 2 | 3;
 type Message = { d: 'in' | 'out'; ch: Channel; t: string; subject?: string; m: string; ts?: string };
 type Contact = { id: number | string; contactId?: string; name: string; co: string; area: string; phone: string; email: string; branch?: string; duration?: string; isEnrolled?: boolean; stage: Stage; val: number; own: string; tags: string[]; unread: number; msgs: Message[]; ts?: string };
@@ -611,11 +612,30 @@ function EmailFollowups(){
 }
 
 export default function App() {
- const [contacts,setContacts] = useState<Contact[]>([]); const [view,setView] = useState<View>('dashboard'); const [selected,setSelected] = useState<number|string|null>(null); const [mobileOpen,setMobileOpen] = useState(false); const [filter,setFilter] = useState<'all'|Channel>('all'); const [query,setQuery] = useState(''); const [replyChannel,setReplyChannel] = useState<Channel>(WHATSAPP_ENABLED?'wa':'em'); const [toast,setToast] = useState(''); const [leadLoadError,setLeadLoadError] = useState(''); const [gmailSyncNotice,setGmailSyncNotice] = useState(''); const [session,setSession] = useState(!LIVE); const [loading,setLoading] = useState(LIVE); const leadError=useRef(''); const gmailSyncError=useRef('');
+ const [contacts,setContacts] = useState<Contact[]>([]); const [view,setView] = useState<View>('dashboard'); const [selected,setSelected] = useState<number|string|null>(null); const [mobileOpen,setMobileOpen] = useState(false); const [filter,setFilter] = useState<'all'|Channel>('all'); const [query,setQuery] = useState(''); const [replyChannel,setReplyChannel] = useState<Channel>(WHATSAPP_ENABLED?'wa':'em'); const [toast,setToast] = useState(''); const [leadLoadError,setLeadLoadError] = useState(''); const [gmailSyncNotice,setGmailSyncNotice] = useState(''); const [loginAuditError,setLoginAuditError] = useState(''); const [loginEvents,setLoginEvents] = useState<LoginActivityEvent[]>([]); const [canViewLoginActivity,setCanViewLoginActivity] = useState(false); const [session,setSession] = useState(!LIVE); const [loading,setLoading] = useState(LIVE); const leadError=useRef(''); const gmailSyncError=useRef('');
  const [enrollmentUpdating,setEnrollmentUpdating]=useState<string|null>(null);
  const [preparedDraft,setPreparedDraft] = useState<PreparedDraft|null>(null);
  const showToast = useCallback((s:string) => { setToast(s); window.setTimeout(() => setToast(''),2200); },[]); const contact = contacts.find(c => c.id === selected) || contacts[0];
  const signOut=async()=>{if(!sb)return;try{const {error}=await sb.auth.signOut();if(error)throw error;}catch(error){showToast(error instanceof Error?error.message:'Could not sign out.');}};
+ const loadLoginActivity=useCallback(async()=>{
+  const response=await apiFetch('/api/crm/login-activity');
+  const payload:unknown=await response.json().catch(()=>null);
+  if(response.status===403){setCanViewLoginActivity(false);setLoginEvents([]);return;}
+  if(!response.ok)throw new Error(isRecord(payload)&&typeof payload.error==='string'?payload.error:`Could not load login activity (${response.status}).`);
+  if(!isRecord(payload)||!Array.isArray(payload.events))throw new Error('The login activity API returned an unexpected response.');
+  const events=payload.events.filter((item):item is LoginActivityEvent=>isRecord(item)&&typeof item.id==='string'&&typeof item.email==='string'&&typeof item.signed_in_at==='string');
+  if(events.length!==payload.events.length)throw new Error('The login activity API returned an invalid event.');
+  setCanViewLoginActivity(true);
+  setLoginEvents(events);
+ },[]);
+ const recordSuccessfulSignIn=useCallback(async()=>{
+  try{
+   const response=await apiFetch('/api/crm/login-activity',{method:'POST'});
+   const payload:unknown=await response.json().catch(()=>null);
+   if(!response.ok)throw new Error(isRecord(payload)&&typeof payload.error==='string'?payload.error:`Could not record sign-in (${response.status}).`);
+   await loadLoginActivity();
+  }catch(error){setLoginAuditError(error instanceof Error?error.message:'Could not record CRM sign-in.');}
+ },[loadLoginActivity]);
  const updateEnrollment=async(contactKey:string,isEnrolled:boolean)=>{
   const match=/^student:([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(contactKey);
   if(!match){showToast('Only website student leads can be marked enrolled.');return;}
@@ -648,6 +668,7 @@ export default function App() {
      const signedIn=Boolean(nextSession);
      setSession(signedIn);
      if(event==='SIGNED_OUT'){setContacts([]);setLoading(false);}
+     if(event==='SIGNED_IN')window.setTimeout(()=>void recordSuccessfulSignIn(),0);
    });
    void sb!.auth.getSession().then(({data,error})=>{
      if(!active)return;
@@ -661,7 +682,16 @@ export default function App() {
      setLoading(false);
    });
    return ()=>{active=false;subscription.unsubscribe();};
- },[showToast]);
+ },[recordSuccessfulSignIn,showToast]);
+ useEffect(()=>{
+  if(!LIVE||!session){setCanViewLoginActivity(false);setLoginEvents([]);return;}
+  void loadLoginActivity().catch(error=>setLoginAuditError(error instanceof Error?error.message:'Could not load login activity.'));
+ },[LIVE,loadLoginActivity,session]);
+ useEffect(()=>{
+  if(view!=='loginActivity'||!canViewLoginActivity)return;
+  const refresh=window.setInterval(()=>void loadLoginActivity().catch(error=>setLoginAuditError(error instanceof Error?error.message:'Could not refresh login activity.')),30000);
+  return()=>window.clearInterval(refresh);
+ },[canViewLoginActivity,loadLoginActivity,view]);
  useEffect(()=>{ if(!LIVE||!session)return; const ch=sb!.channel('crm').on('postgres_changes',{event:'*',schema:'public'},()=>load()).subscribe(); return ()=>{ void sb!.removeChannel(ch).catch(error=>console.warn('Realtime cleanup failed:',error)); }; },[load,session]);
  useEffect(()=>{
   if(!LIVE)return;
@@ -741,7 +771,7 @@ export default function App() {
  };
  if(LIVE&&loading&&!session)return <div className="grid min-h-screen place-items-center bg-slate-50 text-slate-600">Checking team session…</div>;
  if(LIVE&&!session)return <SignInGate/>;
- return <><ErrorBanner text={leadLoadError} dismiss={()=>setLeadLoadError('')}/><ErrorBanner text={gmailSyncNotice} dismiss={()=>{gmailSyncError.current='';setGmailSyncNotice('')}}/><div className="crm-shell flex h-full min-h-0"><Nav view={view} setView={v=>{setView(v);setMobileOpen(false)}} unread={contacts.reduce((a,c)=>a+c.unread,0)}/><div className="flex min-w-0 flex-1 flex-col"><TopBar query={query} setQuery={setQuery} unread={contacts.reduce((a,c)=>a+c.unread,0)} onSearch={()=>setView('inbox')} onSignOut={signOut}/><main className="min-h-0 flex-1 overflow-hidden">{loading?<div className="grid h-full place-items-center text-mute">Loading CRM…</div>:<>{view==='dashboard'&&<Dashboard contacts={contacts} setView={setView} onOpenLead={id=>{choose(id);setView('inbox')}}/>} {view==='inbox'&&<Inbox contacts={contacts} selected={contact} select={choose} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery} replyChannel={replyChannel} setReplyChannel={setReplyChannel} send={send} update={update} live={LIVE&&session} preparedDraft={preparedDraft} onDraftApplied={()=>setPreparedDraft(null)}/>} {view==='contacts'&&<Contacts contacts={contacts} select={id=>{choose(id);setView('inbox')}} onEnrollmentChange={updateEnrollment} enrollmentUpdating={enrollmentUpdating}/>} {view==='confirmedStudents'&&<ConfirmedStudents contacts={contacts} select={id=>{choose(id);setView('inbox')}}/>} {view==='analytics'&&<Analytics live={LIVE}/>} {view==='knowledge'&&<KnowledgeBase canAccess={LIVE}/>} {view==='followUpAgent'&&<FollowUpAgent contacts={contacts} whatsappEnabled={WHATSAPP_ENABLED} onOpen={(id,draft)=>{setPreparedDraft({contactId:id,...draft});setReplyChannel(draft.channel);choose(id);setView('inbox')}}/>} {view==='emailFollowups'&&<EmailFollowups/>}</>}</main></div></div><Toast text={toast}/></>;
+ return <><ErrorBanner text={leadLoadError} dismiss={()=>setLeadLoadError('')}/><ErrorBanner text={gmailSyncNotice} dismiss={()=>{gmailSyncError.current='';setGmailSyncNotice('')}}/><ErrorBanner text={loginAuditError} dismiss={()=>setLoginAuditError('')}/><div className="crm-shell flex h-full min-h-0"><Nav view={view} setView={v=>{setView(v);setMobileOpen(false)}} unread={contacts.reduce((a,c)=>a+c.unread,0)} showLoginActivity={canViewLoginActivity}/><div className="flex min-w-0 flex-1 flex-col"><TopBar query={query} setQuery={setQuery} unread={contacts.reduce((a,c)=>a+c.unread,0)} onSearch={()=>setView('inbox')} onSignOut={signOut}/><main className="min-h-0 flex-1 overflow-hidden">{loading?<div className="grid h-full place-items-center text-mute">Loading CRM…</div>:<>{view==='dashboard'&&<Dashboard contacts={contacts} setView={setView} onOpenLead={id=>{choose(id);setView('inbox')}}/>} {view==='inbox'&&<Inbox contacts={contacts} selected={contact} select={choose} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery} replyChannel={replyChannel} setReplyChannel={setReplyChannel} send={send} update={update} live={LIVE&&session} preparedDraft={preparedDraft} onDraftApplied={()=>setPreparedDraft(null)}/>} {view==='contacts'&&<Contacts contacts={contacts} select={id=>{choose(id);setView('inbox')}} onEnrollmentChange={updateEnrollment} enrollmentUpdating={enrollmentUpdating}/>} {view==='confirmedStudents'&&<ConfirmedStudents contacts={contacts} select={id=>{choose(id);setView('inbox')}}/>} {view==='analytics'&&<Analytics live={LIVE}/>} {view==='knowledge'&&<KnowledgeBase canAccess={LIVE}/>} {view==='followUpAgent'&&<FollowUpAgent contacts={contacts} whatsappEnabled={WHATSAPP_ENABLED} onOpen={(id,draft)=>{setPreparedDraft({contactId:id,...draft});setReplyChannel(draft.channel);choose(id);setView('inbox')}}/>} {view==='emailFollowups'&&<EmailFollowups/>}{view==='loginActivity'&&canViewLoginActivity&&<LoginActivity events={loginEvents}/>}</>}</main></div></div><Toast text={toast}/></>;
 }
 
 function TopBar({query,setQuery,unread,onSearch,onSignOut}:{query:string;setQuery:(value:string)=>void;unread:number;onSearch:()=>void;onSignOut:()=>void}) {
@@ -774,14 +804,17 @@ function NavGlyph({name}:{name:string}) {
        ? <><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14z"/></>
        : name === 'followups'
         ? <><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/><path d="M8 16h4"/></>
+        : name === 'activity'
+         ? <><path d="M3 12h4l2-6 4 12 2-6h6"/><circle cx="12" cy="12" r="9"/></>
         : <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5V22M8 7h8M8 11h8"/></>;
  return <svg aria-hidden="true" viewBox="0 0 24 24" {...attributes} className="h-[18px] w-[18px]">{icon}</svg>;
 }
 
-function Nav({view,setView,unread}:{view:View;setView:(v:View)=>void;unread:number}) {
+function Nav({view,setView,unread,showLoginActivity}:{view:View;setView:(v:View)=>void;unread:number;showLoginActivity:boolean}) {
  const groups: {label:string;items:[View,string,string][]}[] = [
   {label:'WORKSPACE',items:[['dashboard','Overview','overview'],['inbox','Unified inbox','inbox'],['contacts','Leads & contacts','leads'],['confirmedStudents','Confirmed students','confirmed']]},
   {label:'TOOLS',items:[['analytics','Analytics','analytics'],['followUpAgent','AI assistant','assistant'],['emailFollowups','Email follow-ups','followups'],['knowledge','Knowledge Base','knowledge']]},
+  ...(showLoginActivity?[{label:'ADMIN',items:[['loginActivity','Login activity','activity'] as [View,string,string]]}]:[]),
  ];
  return <nav className="flex w-[72px] shrink-0 flex-col bg-[#10172b] px-2 py-4 text-slate-200 md:w-56 md:px-4 lg:w-64">
   <div className="mb-8 flex items-center justify-center gap-3 px-1 md:justify-start">

@@ -7,6 +7,7 @@
     { "source": "/api/crm/leads/enrollment", "destination": "/api/crm-lead-enrollment" },
     { "source": "/api/crm/gmail/sync", "destination": "/api/gmail-sync" },
     { "source": "/api/crm/inbox/mark-read", "destination": "/api/crm-inbox-read" },
+    { "source": "/api/crm/login-activity", "destination": "/api/crm-login-activity" },
     { "source": "/api/crm/send-message", "destination": "/api/send-message" },
     { "source": "/api/crm/whatsapp/webhook", "destination": "/api/whatsapp-meta-webhook" },
     { "source": "/api/crm/student-email-followups", "destination": "/api/student-email-followups" },

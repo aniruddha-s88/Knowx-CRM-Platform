@@ -4,14 +4,18 @@ type AuthorizationResult =
   | { authorized: true }
   | { authorized: false; status: number; error: string }
 
+export type AuthenticatedCrmUser = { id: string; email: string }
+
+export type CrmUserAuthenticationResult =
+  | { authorized: true; user: AuthenticatedCrmUser }
+  | { authorized: false; status: number; error: string }
+
 export function isLocalRequest(req: any) {
   const address = req.socket?.remoteAddress
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
 }
 
-export async function authorizeCrmRequest(req: any): Promise<AuthorizationResult> {
-  if (isLocalRequest(req)) return { authorized: true }
-
+export async function authenticateCrmUser(req: any): Promise<CrmUserAuthenticationResult> {
   const authorization = req.headers?.authorization
   const token = typeof authorization === 'string'
     ? /^Bearer\s+([^\s]+)$/i.exec(authorization)?.[1]
@@ -44,6 +48,21 @@ export async function authorizeCrmRequest(req: any): Promise<AuthorizationResult
   const user: unknown = await response.json().catch(() => null)
   if (typeof user !== 'object' || user === null || !('id' in user) || typeof user.id !== 'string') {
     return { authorized: false, status: 401, error: 'Supabase returned an invalid CRM session.' }
+  }
+  return {
+    authorized: true,
+    user: {
+      id: user.id,
+      email: 'email' in user && typeof user.email === 'string' ? user.email : '',
+    },
+  }
+}
+
+export async function authorizeCrmRequest(req: any): Promise<AuthorizationResult> {
+  if (isLocalRequest(req)) return { authorized: true }
+  const authentication = await authenticateCrmUser(req)
+  if (!authentication.authorized) {
+    return { authorized: false, status: authentication.status, error: authentication.error }
   }
   return { authorized: true }
 }

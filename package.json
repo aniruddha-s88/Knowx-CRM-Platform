@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "mcp": "node --env-file=.env mcp/server.mjs",
-    "test": "node --experimental-strip-types --test tests/api/follow-up-draft.test.mjs tests/api/send-message.test.mjs tests/api/gmail-sync.test.mjs tests/api/crm-leads.test.mjs tests/api/crm-lead-enrollment.test.mjs tests/api/analytics.test.mjs tests/api/whatsapp-meta-webhook.test.mjs tests/api/crm-inbox-read.test.mjs tests/api/knowledge-base.test.mjs tests/api/student-auto-reply.test.mjs tests/api/student-email-automation.test.mjs tests/api/student-email-followups.test.mjs tests/api/request-auth.test.mjs",
+    "test": "node --experimental-strip-types --test tests/api/follow-up-draft.test.mjs tests/api/send-message.test.mjs tests/api/gmail-sync.test.mjs tests/api/crm-leads.test.mjs tests/api/crm-lead-enrollment.test.mjs tests/api/analytics.test.mjs tests/api/whatsapp-meta-webhook.test.mjs tests/api/crm-inbox-read.test.mjs tests/api/crm-login-activity.test.mjs tests/api/knowledge-base.test.mjs tests/api/student-auto-reply.test.mjs tests/api/student-email-automation.test.mjs tests/api/student-email-followups.test.mjs tests/api/request-auth.test.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview"
   },
