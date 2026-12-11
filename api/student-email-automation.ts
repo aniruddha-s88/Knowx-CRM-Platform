@@ -1,1 +1,5 @@
-export { default } from '../server/student-email-automation.ts'
+import apiHandler from '../server/student-email-automation.ts'
+
+export default function handler(req: any, res: any) {
+  return apiHandler(req, res)
+}
