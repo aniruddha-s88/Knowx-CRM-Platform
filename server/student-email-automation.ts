@@ -1,5 +1,5 @@
 import { sendGmail } from './send-message.ts'
-import { sendWhatsAppFollowupTemplate } from '../../website/backend/whatsapp.ts'
+import { sendWhatsAppFollowupTemplate } from './whatsapp.ts'
 
 declare const process: { env: Record<string, string | undefined> }
 
